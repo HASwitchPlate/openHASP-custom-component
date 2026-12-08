@@ -1,3 +1,9 @@
+# 0.7.10
+* Fully validate object event actions during automation configuration setup by @emontnemery in https://github.com/HASwitchPlate/openHASP-custom-component/pull/177
+* Add support for three image resizing modes in push_image (fitscreen: null, false, true), including proportional scaling, letterboxing and cropping by @fvanroie in https://github.com/HASwitchPlate/openHASP-custom-component/pull/178
+* Fix image letterboxing and resizing behaviour by @kjames2001 in https://github.com/HASwitchPlate/openHASP-custom-component/pull/175
+* Fix duplicate MQTT event handlers accumulating on integration reload, causing multiple service calls per button press by @Marco1971Repo in https://github.com/HASwitchPlate/openHASP-custom-component/pull/174
+
 # 0.7.9
 * Add support for custom/subtopic by @cumal in https://github.com/HASwitchPlate/openHASP-custom-component/pull/167
 * Fix: Change supported color modes to ONOFF by @irish-david in https://github.com/HASwitchPlate/openHASP-custom-component/pull/171
