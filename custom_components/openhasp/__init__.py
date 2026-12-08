@@ -19,7 +19,7 @@ from homeassistant.components.number import DOMAIN as NUMBER_DOMAIN
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.const import CONF_NAME, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import callback, Context
-from homeassistant.exceptions import TemplateError
+from homeassistant.exceptions import HomeAssistantError, TemplateError
 from homeassistant.helpers import device_registry as dr, entity_registry
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.entity_component import EntityComponent
@@ -27,7 +27,7 @@ from homeassistant.helpers.event import TrackTemplate, async_track_template_resu
 from homeassistant.helpers.network import get_url
 from homeassistant.helpers.reload import async_integration_yaml_config
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.helpers.script import Script
+from homeassistant.helpers.script import Script, async_validate_actions_config
 from homeassistant.util import slugify
 import jsonschema
 import voluptuous as vol
@@ -270,6 +270,16 @@ async def async_setup_entry(hass, entry) -> bool:
         return False
 
     config = hass_config[DOMAIN][slugify(plate)]
+
+    try:
+        for obj in config.get(CONF_OBJECTS, []):
+            for event, script in obj[CONF_EVENT].items():
+                obj[CONF_EVENT][event] = await async_validate_actions_config(
+                    hass, script
+                )
+    except (vol.Invalid, HomeAssistantError) as err:
+        _LOGGER.error("Invalid event actions for %s: %s", plate, err)
+        return False
 
     # Register Plate device
     device_registry = dr.async_get(hass)
