@@ -122,28 +122,35 @@ push_image:
         text:
     width:
       name: Width
-      description: Resize to width
+      description: Maximum output width in pixels. If omitted, derived from the source aspect ratio.
       required: false
       example: "128"
       selector:
         number:
-          min: 0
+          min: 1
           max: 1280
           mode: box
     height:
       name: Height
-      description: Resize to height
+      description: Maximum output height in pixels. If omitted, derived from the source aspect ratio.
       required: false
       example: "128"
       selector:
         number:
-          min: 0
-          max: 1024
+          min: 1
+          max: 1280
           mode: box
     fitscreen:
       name: Fit Screen
-      description: If this is set to true, then image is resized to the previously defined width and height, regardless of screen dimensions and/or aspect ratio
+      description: >
+        Controls how the image fits the requested dimensions.
+        If omitted, the image is scaled proportionally and centered
+        on a canvas of the exact requested dimensions.
+        If true, the image is scaled to cover the requested dimensions
+        and excess content is cropped.
+        If false, the image is scaled proportionally to fit within
+        the requested dimensions, without cropping or padding.
       required: false
       example: false
       selector:
-        boolean: 
+        boolean:

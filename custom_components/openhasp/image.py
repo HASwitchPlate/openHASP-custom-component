@@ -4,10 +4,11 @@ import logging
 import struct
 import tempfile
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageColor
 from aiohttp import hdrs, web
 from homeassistant.components.http.static import CACHE_HEADERS
 from homeassistant.components.http.view import HomeAssistantView
+import voluptuous as vol 
 import requests
 
 from .const import DATA_IMAGES, DOMAIN
@@ -15,7 +16,7 @@ from .const import DATA_IMAGES, DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 
-def image_to_rgb565(in_image, size, fitscreen):
+def image_to_rgb565(in_image, size, fitscreen, bgcolor="#000000"):
     """Transform image to rgb565 format according to LVGL requirements."""
     try:
         if in_image.startswith("http"):
@@ -25,28 +26,54 @@ def image_to_rgb565(in_image, size, fitscreen):
     except Exception:
         _LOGGER.error("Failed to open %s", in_image)
         return None
-
+    
+    # Validate dimensions
     original_width, original_height = im.size
     width, height = size
+    
+    if original_width <= 0 or original_height <= 0:
+        raise vol.Invalid("Source image has invalid dimensions")
+    
+    if any(dim is not None and dim <= 0 for dim in (width, height)):
+        raise vol.Invalid("Width and height must be greater than zero")
+    
+    # Resolve missing dimensions using source aspect ratio
+    if width is None and height is None:
+        width, height = original_width, original_height
+    elif width is None:
+        width = round(height * original_width / original_height)
+    elif height is None:
+        height = round(width * original_height / original_width)
+    
+    # Limit longest side to 1280
+    scale = min(1.0, 1280 / max(width, height))
+    width = max(1, round(width * scale))
+    height = max(1, round(height * scale))
 
-    if not fitscreen:
-        width = min(w for w in [width, original_width] if w is not None and w > 0)
-        height = min(h for h in [height, original_height] if h is not None and h > 0)
-        im.thumbnail((width, height), Image.LANCZOS)
-        # Letterbox to the exact target size so the pushed image width
-        # always matches the plate object width. The plate decodes RGB565
-        # rows using the header width, so a pushed image narrower than
-        # the box (e.g. a square source into a wide box) renders doubled
-        # or split instead of centered.
-        canvas = Image.new("RGB", (width, height), (0, 0, 0))
-        canvas.paste(
-            im.convert("RGB"), ((width - im.width) // 2, (height - im.height) // 2)
-        )
-        im = canvas
-    else:
+    if fitscreen is True:
+        # Cover: crop to exact dimensions
         im = ImageOps.fit(
-            im, (width, height), method=3, bleed=0.0, centering=(0.5, 0.5)
+            im,
+            (width, height),
+            method=Image.Resampling.LANCZOS,
         )
+    else:
+        # Scale proportionally, up or down
+        im = ImageOps.contain(
+            im,
+            (width, height),
+            method=Image.Resampling.LANCZOS,
+        )
+    
+        if fitscreen is None:
+            # Contain: letterbox to exact dimensions
+            bgcolor = ImageColor.getrgb(bgcolor)
+            canvas = Image.new("RGB", (width, height), bgcolor)
+            canvas.paste(
+                im.convert("RGB"),
+                ((width - im.width) // 2, (height - im.height) // 2),
+            )
+            im = canvas
 
     width, height = im.size  # actual size after resize
 

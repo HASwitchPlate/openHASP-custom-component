@@ -636,7 +636,7 @@ class SwitchPlate(RestoreEntity):
         )
 
     async def async_push_image(
-        self, image, obj, http_proxy=None, width=None, height=None, fitscreen=False
+        self, image, obj, http_proxy=None, width=None, height=None, fitscreen=None
     ):
         """Update object image."""
 
